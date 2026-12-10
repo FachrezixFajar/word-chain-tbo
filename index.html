@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WORD CHAIN — An Automata Word Game</title>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/visualizer.css" />
+</head>
+<body>
+
+  <!-- ================= MAIN MENU SCREEN ================= -->
+  <main id="menuScreen" class="menu-screen">
+    <section class="menu-card">
+      <div class="brand-badge">DFA • Teori Bahasa &amp; Automata</div>
+      <h1 class="menu-title">WORD CHAIN</h1>
+      <p class="menu-subtitle">An Automata Word Game</p>
+
+      <div class="menu-dfa-preview" aria-label="Contoh transisi DFA">
+        <span class="chip">qG</span>
+        <span>── GAJAH ──▶</span>
+        <span class="chip">qH</span>
+        <span>── HUJAN ──▶</span>
+        <span class="chip">qN</span>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btnPlayGame" class="btn btn-primary" type="button">
+          ▶ Play Game
+        </button>
+        <div class="menu-secondary-row">
+          <button id="btnHowToPlayMenu" class="btn btn-secondary" type="button">
+            How to Play
+          </button>
+          <button id="btnAboutMenu" class="btn btn-secondary" type="button">
+            About Automata
+          </button>
+        </div>
+        <button id="btnMusicMenu" class="btn btn-secondary" type="button">
+          🎵 Musik Bawaan: OFF
+        </button>
+      </div>
+
+      <p class="menu-footer-note">
+        100% Offline • Kamus Internal: <strong id="menuDictCount">0</strong> Kata Bahasa Indonesia
+      </p>
+    </section>
+  </main>
+
+  <!-- ================= GAME ARENA SCREEN ================= -->
+  <div id="gameScreen" class="game-screen hidden">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="topbar-logo">WC</div>
+        <div class="topbar-title">
+          <h1>WORD CHAIN</h1>
+          <span>An Automata Word Game</span>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <button id="btnMusicGame" class="btn btn-secondary btn-sm" type="button">🎵 Musik: OFF</button>
+        <button id="btnRestartInGame" class="btn btn-secondary btn-sm" type="button">↻ Play Again</button>
+        <button id="btnHowToPlayGame" class="btn btn-secondary btn-sm" type="button">How to Play</button>
+        <button id="btnAboutGame" class="btn btn-secondary btn-sm" type="button">About Automata</button>
+        <button id="btnBackMenuTop" class="btn btn-secondary btn-sm" type="button">Menu</button>
+      </div>
+    </header>
+
+    <!-- Scoreboard -->
+    <section class="scoreboard" aria-label="Papan Skor">
+      <div id="playerScoreCard" class="score-card">
+        <div class="participant-info">
+          <div class="avatar avatar-player">P1</div>
+          <div>
+            <div class="participant-name">Pemain</div>
+            <div class="participant-role">Anda</div>
+          </div>
+        </div>
+        <div class="score-value">
+          <div id="playerScoreEl" class="score-number">0</div>
+          <div class="score-label">Poin</div>
+        </div>
+      </div>
+
+      <div class="center-status-card">
+        <div id="turnBadge" class="turn-badge player-turn">
+          <span class="turn-dot"></span>
+          <span id="turnText">Giliran Pemain</span>
+        </div>
+        <div class="word-count-text">
+          Kata dimainkan: <strong id="wordCountEl">0</strong>
+        </div>
+      </div>
+
+      <div id="aiScoreCard" class="score-card">
+        <div class="participant-info">
+          <div class="avatar avatar-ai">AI</div>
+          <div>
+            <div class="participant-name">Komputer</div>
+            <div class="participant-role">Bot Kamus</div>
+          </div>
+        </div>
+        <div class="score-value">
+          <div id="aiScoreEl" class="score-number">0</div>
+          <div class="score-label">Poin</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <div class="workspace-grid">
+      <!-- Left Column: Arena & History -->
+      <section class="panel">
+        <div class="word-spotlight">
+          <div id="spotlightMeta" class="spotlight-label">Kata Pembuka (Komputer)</div>
+          <div id="currentWordDisplay" class="spotlight-word">—</div>
+          <div class="next-letter-banner">
+            <span>Huruf wajib berikutnya:</span>
+            <span id="requiredLetterEl" class="required-letter-pill">?</span>
+          </div>
+        </div>
+
+        <div class="input-section">
+          <form id="wordForm" class="word-form" autocomplete="off">
+            <input
+              id="wordInput"
+              class="word-input"
+              type="text"
+              placeholder="Ketik kata Bahasa Indonesia..."
+              aria-label="Masukkan kata sambungan"
+              spellcheck="false"
+            />
+            <button id="btnSubmitWord" class="btn btn-primary" type="submit">
+              Submit
+            </button>
+          </form>
+
+          <div class="action-row">
+            <div class="dict-info">
+              <span>ℹ</span>
+              <span>Hanya kata dalam kamus internal (<strong id="gameDictCount">0</strong> kata) yang dapat diterima.</span>
+            </div>
+            <button id="btnSurrender" class="btn btn-danger-outline btn-sm" type="button">
+              Menyerah
+            </button>
+          </div>
+
+          <div id="feedbackBox" class="feedback-box hidden" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="panel-header">
+          <h2 class="panel-title">Riwayat Kata</h2>
+          <span id="historyCountTag" class="panel-tag">0 kata</span>
+        </div>
+        <ul id="historyList" class="history-list" aria-label="Riwayat kata yang dimainkan"></ul>
+      </section>
+
+      <!-- Right Column: Automata Visualizer -->
+      <aside class="panel" aria-label="Visualisasi Deterministic Finite Automaton">
+        <div class="panel-header">
+          <h2 class="panel-title">Automata Visualizer (DFA)</h2>
+          <span class="panel-tag">M = (Q, Σ, δ, q0, F)</span>
+        </div>
+
+        <div class="dfa-status-row">
+          <div class="dfa-current-wrap">
+            <small>Current State</small>
+            <div id="dfaCurrentStateEl" class="dfa-current-state">qStart</div>
+          </div>
+          <div id="dfaStatusBadge" class="status-badge ready">READY</div>
+        </div>
+
+        <div class="transition-visual-box">
+          <div class="transition-visual-label">Transisi Terakhir — δ(q, w)</div>
+          <div class="transition-diagram">
+            <span id="tPrevNode" class="t-node">qStart</span>
+            <span class="t-arrow">→</span>
+            <span id="tInputWord" class="t-input">—</span>
+            <span class="t-arrow">→</span>
+            <span id="tNextNode" class="t-node">—</span>
+          </div>
+          <div class="transition-meta-grid">
+            <div><span>Previous State:</span> <strong id="metaPrevState">qStart</strong></div>
+            <div><span>Target State:</span> <strong id="metaTargetState">—</strong></div>
+            <div><span>Input Symbol:</span> <strong id="metaInputWord">—</strong></div>
+            <div><span>Status:</span> <strong id="metaStatus">READY</strong></div>
+          </div>
+        </div>
+
+        <div class="state-grid-header">
+          <span class="state-grid-title">Himpunan State (Q)</span>
+          <span class="panel-tag">28 States</span>
+        </div>
+
+        <div class="special-states-row">
+          <div id="node-qStart" class="state-node">qStart (q0)</div>
+          <div id="node-qDead" class="state-node">qDead (Trap)</div>
+        </div>
+
+        <div id="alphabetStatesGrid" class="alphabet-states-grid"></div>
+
+        <div class="state-legend">
+          <span class="legend-item">
+            <span class="legend-swatch" style="background: var(--primary);"></span>
+            Current State
+          </span>
+          <span class="legend-item">
+            <span class="legend-swatch" style="background: #818cf8;"></span>
+            Previous State
+          </span>
+          <span class="legend-item">
+            <span class="legend-swatch" style="background: var(--error);"></span>
+            Dead State (Rejected)
+          </span>
+          <span class="legend-item">
+            <span class="legend-swatch" style="background: var(--surface-alt); border: 1.5px solid #94a3b8;"></span>
+            qA–qZ = Final States (F)
+          </span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ================= FLOATING BUILT-IN BGM DOCK ================= -->
+  <div id="musicDock" class="music-dock" aria-label="Kontrol BGM Bawaan">
+    <span class="music-eq" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </span>
+    <div class="music-track-info">
+      <span id="musicTrackLabel" class="music-track-label">BGM Bawaan</span>
+      <span id="musicTrackName" class="music-track-name">Instrumental Offline</span>
+    </div>
+    <div class="music-vol-wrap" title="Volume Musik">
+      <span>🔊</span>
+      <input id="musicVolumeSlider" class="music-vol-slider" type="range" min="0" max="100" value="55" aria-label="Volume musik" />
+    </div>
+    <button id="btnDockToggleMusic" class="music-pill-btn primary" type="button">Putar</button>
+  </div>
+
+  <!-- ================= MODAL: HOW TO PLAY ================= -->
+  <div id="howToPlayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="howToPlayTitle">Cara Bermain (How to Play)</h2>
+        <button class="modal-close" type="button" data-close-modal="howToPlayModal" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>WORD CHAIN</strong> adalah permainan sambung kata bergantian antara Anda (Pemain) melawan Komputer tanpa batas waktu.</p>
+
+        <div class="example-chain">
+          <span class="ew">KUCIN<strong>G</strong></span>
+          <span>→</span>
+          <span class="ew"><strong>G</strong>AJA<strong>H</strong></span>
+          <span>→</span>
+          <span class="ew"><strong>H</strong>UJA<strong>N</strong></span>
+          <span>→</span>
+          <span class="ew"><strong>N</strong>AS<strong>I</strong></span>
+          <span>→</span>
+          <span class="ew"><strong>I</strong>KAN</span>
+        </div>
+
+        <ol>
+          <li>Tekan <strong>Play Game</strong>. Komputer akan memberikan satu <strong>kata pembuka</strong> secara acak (tidak dihitung sebagai poin).</li>
+          <li>Masukkan kata Bahasa Indonesia yang <strong>huruf pertamanya sama dengan huruf terakhir</strong> dari kata sebelumnya.</li>
+          <li>Setiap kata valid dari Pemain atau Komputer bernilai <strong>+10 poin</strong>.</li>
+          <li>Kata yang sudah pernah dipakai dalam satu sesi <strong>tidak boleh digunakan kembali</strong>.</li>
+          <li>Kata hanya boleh berupa huruf (tanpa angka, spasi, atau simbol) dan harus tersedia dalam <strong>kamus internal</strong> game.</li>
+          <li>Jika Anda tidak menemukan kata lanjutan, tekan tombol <strong>Menyerah</strong>. Jika salah satu pihak tidak memiliki kata valid tersisa, pihak tersebut dinyatakan kalah.</li>
+        </ol>
+
+        <button class="btn btn-primary" type="button" data-close-modal="howToPlayModal" style="width: 100%;">
+          Mengerti
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ABOUT AUTOMATA ================= -->
+  <div id="aboutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="aboutTitle">About Automata (DFA)</h2>
+        <button class="modal-close" type="button" data-close-modal="aboutModal" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <p>Game ini mengimplementasikan <strong>Deterministic Finite Automaton (DFA)</strong> secara langsung untuk memvalidasi perpindahan antar kata.</p>
+
+        <div class="formal-box">
+          M = (Q, Σ, δ, q0, F)<br />
+          Q  = { qStart, qA, qB, ..., qZ, qDead }<br />
+          Σ  = Himpunan kata pada kamus internal<br />
+          q0 = qStart<br />
+          F  = { qA, qB, ..., qZ }
+        </div>
+
+        <div class="def-list">
+          <div class="def-item">
+            <strong>1. Pengertian DFA:</strong> Mesin komputasi abstrak berhingga yang memiliki tepat satu transisi tujuan untuk setiap kombinasi state dan simbol input yang diberikan.
+          </div>
+          <div class="def-item">
+            <strong>2. State (Q):</strong> Kondisi mesin saat ini. Pada game ini, state <code>qA</code> sampai <code>qZ</code> merepresentasikan huruf terakhir kata sebelumnya (sekaligus huruf awal yang wajib digunakan berikutnya), <code>qStart</code> adalah state awal, dan <code>qDead</code> adalah <em>dead state</em> untuk input tidak valid.
+          </div>
+          <div class="def-item">
+            <strong>3. Alphabet (Σ):</strong> Kumpulan simbol input yang dikenali automata. Di sini setiap kata Bahasa Indonesia yang terdaftar di kamus internal bertindak sebagai satu simbol input.
+          </div>
+          <div class="def-item">
+            <strong>4. Transition (δ):</strong> Fungsi perpindahan state. Misalnya dari <code>qG</code> dengan input <code>GAJAH</code>, karena diawali huruf <strong>G</strong> dan diakhiri huruf <strong>H</strong>, maka terjadi transisi <code>δ(qG, GAJAH) = qH</code>. Jika huruf awal tidak sesuai, transisi mengarah ke <code>qDead</code>.
+          </div>
+          <div class="def-item">
+            <strong>5. Final State (F):</strong> Himpunan state penerima (<code>qA</code>–<code>qZ</code>). Setiap transisi yang mendarat di state anggota <code>F</code> berstatus <strong>ACCEPTED</strong>.
+          </div>
+          <div class="def-item">
+            <strong>6. Hubungan DFA dengan Game:</strong> DFA secara deterministik menjaga aturan sambung huruf secara <em>real-time</em>. Sementara itu, larangan pengulangan kata yang sudah dipakai bekerja sebagai aturan tambahan pada sistem permainan.
+          </div>
+        </div>
+
+        <button class="btn btn-primary" type="button" data-close-modal="aboutModal" style="width: 100%;">
+          Tutup Penjelasan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: GAME OVER ================= -->
+  <div id="gameOverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverWinner">
+    <div class="modal-card gameover-card">
+      <div id="gameOverIcon" class="gameover-icon win">★</div>
+      <h2 id="gameOverWinner" class="gameover-winner">Pemain Menang!</h2>
+      <p id="gameOverReason" class="gameover-reason">Komputer tidak memiliki kata lanjutan.</p>
+
+      <div class="gameover-stats">
+        <div class="stat-box">
+          <div id="finalPlayerScore" class="val">0</div>
+          <div class="lbl">Skor Pemain</div>
+        </div>
+        <div class="stat-box">
+          <div id="finalAiScore" class="val">0</div>
+          <div class="lbl">Skor Komputer</div>
+        </div>
+        <div class="stat-box">
+          <div id="finalWordCount" class="val">0</div>
+          <div class="lbl">Total Kata</div>
+        </div>
+      </div>
+
+      <div class="gameover-actions">
+        <button id="btnPlayAgainOver" class="btn btn-primary" type="button">Play Again</button>
+        <button id="btnBackMenuOver" class="btn btn-secondary" type="button">Back to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (dimuat berurutan agar tetap 100% offline tanpa error CORS) -->
+  <script src="js/dictionary.js"></script>
+  <script src="js/dfa.js"></script>
+  <script src="audio/bgm.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
